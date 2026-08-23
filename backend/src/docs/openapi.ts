@@ -82,6 +82,22 @@ export const openApiSpec = {
     '/grupos': {
       get: {
         summary: 'Listar grupos',
+        parameters: [
+          {
+            name: 'cidade',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Filtro parcial de cidade (contains, case-insensitive).',
+          },
+          {
+            name: 'categoria',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Filtro exato de categoria (equals, case-insensitive).',
+          },
+        ],
         responses: { 200: { description: 'Lista de grupos com criador' } },
       },
       post: {
@@ -109,6 +125,27 @@ export const openApiSpec = {
           201: { description: 'Grupo criado' },
           400: { description: 'Validação' },
           401: { description: 'Sem autenticação' },
+        },
+      },
+    },
+    '/grupos/{id}': {
+      delete: {
+        summary: 'Excluir grupo',
+        security: [{ UserId: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          204: { description: 'Grupo excluído' },
+          400: { description: 'Id inválido' },
+          401: { description: 'Sem autenticação' },
+          403: { description: 'Não é a criadora' },
+          404: { description: 'Grupo não encontrado' },
         },
       },
     },

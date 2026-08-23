@@ -17,6 +17,13 @@ describe('GrupoCard', () => {
     expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
   });
 
+  it('mostra Excluir apenas para a criadora', async () => {
+    const onDelete = vi.fn();
+    render(<GrupoCard grupo={grupoLivros} onOpen={vi.fn()} canDelete onDelete={onDelete} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    expect(onDelete).toHaveBeenCalled();
+  });
+
   it('abre o grupo pelo card e pelo botão', async () => {
     const onOpen = vi.fn();
     render(<GrupoCard grupo={{ ...grupoLivros, categoria: 'Outros' }} onOpen={onOpen} />);

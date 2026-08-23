@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { Header } from './components/Header';
 import { GrupoCard } from './components/GrupoCard';
 import { GrupoDetailsModal } from './components/GrupoDetailsModal';
+import { GrupoFilters } from './components/GrupoFilters';
 import { GrupoForm } from './components/GrupoForm';
 import { api } from './services/api';
 import type { Grupo, GrupoInput, User } from './types';
@@ -21,9 +23,14 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [selected, setSelected] = useState<Grupo | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Grupo | null>(null);
+  const [cidade, setCidade] = useState('');
+  const [categoria, setCategoria] = useState('');
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+
+  const hasFilters = Boolean(cidade.trim() || categoria);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -31,10 +38,10 @@ export default function App() {
 
   useEffect(() => {
     api
-      .list()
+      .list({ cidade, categoria })
       .then(setGroups)
       .catch((error: Error) => setToast(error.message));
-  }, []);
+  }, [cidade, categoria]);
 
   function persist(next: User | null) {
     setUser(next);
@@ -72,6 +79,18 @@ export default function App() {
     }
   }
 
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    try {
+      await api.remove(pendingDelete.id);
+      setGroups((current) => current.filter((grupo) => grupo.id !== pendingDelete.id));
+      if (selected?.id === pendingDelete.id) setSelected(null);
+      setPendingDelete(null);
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   return (
     <div className="min-h-screen">
       <Header
@@ -86,18 +105,41 @@ export default function App() {
         <GrupoForm onCreate={handleCreate} />
         <section>
           <h2 className="font-display text-2xl">Grupos próximos</h2>
+          <GrupoFilters
+            cidade={cidade}
+            categoria={categoria}
+            onCidade={setCidade}
+            onCategoria={setCategoria}
+          />
           {groups.length === 0 ? (
-            <p className="mt-6 text-stone-500">Nenhum grupo cadastrado ainda.</p>
+            <p className="mt-6 text-stone-500">
+              {hasFilters
+                ? 'Nenhum grupo encontrado para esses filtros...'
+                : 'Nenhum grupo cadastrado ainda.'}
+            </p>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {groups.map((grupo) => (
-                <GrupoCard key={grupo.id} grupo={grupo} onOpen={() => setSelected(grupo)} />
+                <GrupoCard
+                  key={grupo.id}
+                  grupo={grupo}
+                  onOpen={() => setSelected(grupo)}
+                  canDelete={user?.id === grupo.criadorId}
+                  onDelete={() => setPendingDelete(grupo)}
+                />
               ))}
             </div>
           )}
         </section>
       </main>
       {selected && <GrupoDetailsModal grupo={selected} onClose={() => setSelected(null)} />}
+      {pendingDelete && (
+        <ConfirmDeleteModal
+          nome={pendingDelete.nome}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
       {authOpen && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 p-4">
           <form

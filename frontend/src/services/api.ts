@@ -51,9 +51,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  list: () => request<Grupo[]>('/grupos'),
+  list: (filters?: { cidade?: string; categoria?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.cidade?.trim()) params.set('cidade', filters.cidade.trim());
+    if (filters?.categoria?.trim()) params.set('categoria', filters.categoria.trim());
+    const qs = params.toString();
+    return request<Grupo[]>(`/grupos${qs ? `?${qs}` : ''}`);
+  },
   create: (body: GrupoInput) =>
     request<Grupo>('/grupos', { method: 'POST', body: JSON.stringify(body) }),
+  remove: (id: number) => request<void>(`/grupos/${id}`, { method: 'DELETE' }),
   login: (body: { email: string; senha: string }) =>
     request<User>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
   register: (body: { nome: string; email: string; senha: string }) =>

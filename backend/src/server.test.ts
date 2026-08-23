@@ -3,7 +3,7 @@ import request from 'supertest';
 
 const prisma = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), create: vi.fn() },
-  grupo: { findMany: vi.fn(), create: vi.fn() },
+  grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
 }));
 
 vi.mock('@prisma/client', () => ({
@@ -109,5 +109,44 @@ describe('server', () => {
   it('impede criar grupo sem x-user-id', async () => {
     const response = await request(app).post('/grupos').send(grupoValido);
     expect(response.status).toBe(401);
+  });
+
+  it('filtra grupos por cidade e categoria na query', async () => {
+    prisma.grupo.findMany.mockResolvedValue([]);
+    const response = await request(app).get('/grupos').query({ cidade: 'paulo', categoria: 'Livros' });
+    expect(response.status).toBe(200);
+    expect(prisma.grupo.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          cidade: { contains: 'paulo', mode: 'insensitive' },
+          categoria: { equals: 'Livros', mode: 'insensitive' },
+        },
+      }),
+    );
+  });
+
+  it('impede excluir grupo sem x-user-id', async () => {
+    const response = await request(app).delete('/grupos/10');
+    expect(response.status).toBe(401);
+  });
+
+  it('retorna 404 ao excluir grupo inexistente', async () => {
+    prisma.grupo.findUnique.mockResolvedValue(null);
+    const response = await request(app).delete('/grupos/99').set('x-user-id', '1');
+    expect(response.status).toBe(404);
+  });
+
+  it('retorna 403 se quem exclui não é a criadora', async () => {
+    prisma.grupo.findUnique.mockResolvedValue(makeGroup({ criadorId: 2 }));
+    const response = await request(app).delete('/grupos/10').set('x-user-id', '1');
+    expect(response.status).toBe(403);
+  });
+
+  it('exclui o grupo da criadora com 204', async () => {
+    prisma.grupo.findUnique.mockResolvedValue(makeGroup());
+    prisma.grupo.delete.mockResolvedValue(makeGroup());
+    const response = await request(app).delete('/grupos/10').set('x-user-id', '1');
+    expect(response.status).toBe(204);
+    expect(response.text).toBe('');
   });
 });

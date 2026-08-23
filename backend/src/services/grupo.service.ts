@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, type Prisma } from '@prisma/client';
 
 export const prisma = new PrismaClient();
 
@@ -14,11 +14,23 @@ export async function findUserByEmail(email: string) {
   return prisma.user.findUnique({ where: { email } });
 }
 
-export async function listGrupos() {
+export async function listGrupos(where: Prisma.GrupoWhereInput = {}) {
   return prisma.grupo.findMany({
+    where,
     include: criadorSelect,
     orderBy: { createdAt: 'desc' },
   });
+}
+
+export async function findGrupoById(id: number) {
+  return prisma.grupo.findUnique({
+    where: { id },
+    include: criadorSelect,
+  });
+}
+
+export async function deleteGrupo(id: number) {
+  return prisma.grupo.delete({ where: { id } });
 }
 
 export async function createGrupo(

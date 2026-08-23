@@ -8,6 +8,7 @@ vi.mock('./services/api', () => ({
   api: {
     list: vi.fn(),
     create: vi.fn(),
+    remove: vi.fn(),
     login: vi.fn(),
     register: vi.fn(),
   },
@@ -25,14 +26,17 @@ describe('savedUser', () => {
 
 describe('App', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.mocked(api.list).mockResolvedValue([grupoLivros, grupoTrilha]);
     vi.mocked(api.login).mockResolvedValue(userDanyelle);
+    vi.mocked(api.remove).mockResolvedValue(undefined);
   });
 
   it('lista grupos', async () => {
     render(<App />);
     expect(await screen.findByText('Clube do Livro')).toBeInTheDocument();
     expect(screen.getByText('Trilha & Natureza')).toBeInTheDocument();
+    expect(api.list).toHaveBeenCalledWith({ cidade: '', categoria: '' });
   });
 
   it('abre o modal de login e autentica o usuário', async () => {
@@ -66,5 +70,37 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: /cadastrar grupo/i }));
     expect(await screen.findByText('Entrar no Conecta')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Ex.: Clube do Livro')).toHaveValue('Novo Clube');
+  });
+
+  it('mostra empty sem filtros e empty com filtros', async () => {
+    vi.mocked(api.list).mockResolvedValue([]);
+    render(<App />);
+    expect(await screen.findByText('Nenhum grupo cadastrado ainda.')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Filtrar por cidade'), 'xyz');
+    expect(await screen.findByText('Nenhum grupo encontrado para esses filtros...')).toBeInTheDocument();
+  });
+
+  it('recarrega a lista ao filtrar por categoria', async () => {
+    render(<App />);
+    await screen.findByText('Clube do Livro');
+    await userEvent.click(screen.getByRole('button', { name: 'Corrida' }));
+    await waitFor(() =>
+      expect(api.list).toHaveBeenCalledWith({ cidade: '', categoria: 'Corrida' }),
+    );
+  });
+
+  it('exclui o grupo da criadora sem recarregar a página', async () => {
+    localStorage.setItem('conecta-user', JSON.stringify(userDanyelle));
+    render(<App />);
+    await screen.findByText('Clube do Livro');
+    expect(screen.getAllByRole('button', { name: 'Excluir' })).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Excluir' })[1]);
+
+    await waitFor(() => expect(api.remove).toHaveBeenCalledWith(1));
+    expect(screen.queryByText('Clube do Livro')).not.toBeInTheDocument();
+    expect(screen.getByText('Trilha & Natureza')).toBeInTheDocument();
   });
 });

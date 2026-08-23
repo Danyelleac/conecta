@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const prisma = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), create: vi.fn() },
-  grupo: { findMany: vi.fn(), create: vi.fn() },
+  grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
 }));
 
 vi.mock('@prisma/client', () => ({
@@ -12,7 +12,7 @@ vi.mock('@prisma/client', () => ({
   },
 }));
 
-import { createGrupo, criadorSelect, listGrupos } from './grupo.service';
+import { createGrupo, criadorSelect, deleteGrupo, findGrupoById, listGrupos } from './grupo.service';
 import { cadastrar, login } from './auth.service';
 import { criador, grupoValido, makeGroup } from '../test/helpers';
 
@@ -32,9 +32,36 @@ describe('grupo.service', () => {
     prisma.grupo.findMany.mockResolvedValue([makeGroup()]);
     await listGrupos();
     expect(prisma.grupo.findMany).toHaveBeenCalledWith({
+      where: {},
       include: criadorSelect,
       orderBy: { createdAt: 'desc' },
     });
+  });
+
+  it('repassa o where dos filtros para o Prisma', async () => {
+    prisma.grupo.findMany.mockResolvedValue([]);
+    const where = { cidade: { contains: 'paulo', mode: 'insensitive' as const } };
+    await listGrupos(where);
+    expect(prisma.grupo.findMany).toHaveBeenCalledWith({
+      where,
+      include: criadorSelect,
+      orderBy: { createdAt: 'desc' },
+    });
+  });
+
+  it('busca grupo por id com criador', async () => {
+    prisma.grupo.findUnique.mockResolvedValue(makeGroup());
+    await findGrupoById(10);
+    expect(prisma.grupo.findUnique).toHaveBeenCalledWith({
+      where: { id: 10 },
+      include: criadorSelect,
+    });
+  });
+
+  it('exclui grupo por id', async () => {
+    prisma.grupo.delete.mockResolvedValue(makeGroup());
+    await deleteGrupo(10);
+    expect(prisma.grupo.delete).toHaveBeenCalledWith({ where: { id: 10 } });
   });
 
   it('cria grupo associado à criadora', async () => {
