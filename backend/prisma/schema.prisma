@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int     @id @default(autoincrement())
+  nome      String
+  email     String  @unique
+  senhaHash String
+  grupos    Grupo[]
+}
+
+model Grupo {
+  id         Int      @id @default(autoincrement())
+  nome       String
+  categoria  String
+  cidade     String
+  frequencia String
+  descricao  String
+  criadorId  Int
+  criador    User     @relation(fields: [criadorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
