@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  @apply min-h-screen bg-stone-50 font-sans text-stone-800 antialiased;
+}
+
+html.dark body {
+  @apply bg-[#14110e] text-stone-100;
+}
+
+html.dark {
+  color-scheme: dark;
+}

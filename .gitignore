@@ -137,7 +137,14 @@ dist
 !.yarn/sdks
 !.yarn/versions
 
+# SQLite leftovers (never commit)
+backend/prisma/*.db
+*.db-journal
+
 # Vite files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# macOS
+.DS_Store
