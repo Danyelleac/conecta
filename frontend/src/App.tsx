@@ -194,6 +194,20 @@ export default function App() {
             setSelected((current) => (current ? next(current) : current));
             setToast('Inscrição confirmada! Você agora faz parte do grupo.');
           }}
+          onSaiu={() => {
+            const next = (grupo: Grupo) =>
+              grupo.id === selected.id
+                ? { ...grupo, _count: { membros: Math.max(0, (grupo._count?.membros ?? 0) - 1) } }
+                : grupo;
+            setGroups((current) => current.map(next));
+            setSelected((current) => (current ? next(current) : current));
+            setToast('Você saiu do grupo.');
+          }}
+          onAtualizado={(atualizado) => {
+            setGroups((current) => current.map((grupo) => (grupo.id === atualizado.id ? atualizado : grupo)));
+            setSelected(atualizado);
+            setToast('Grupo atualizado.');
+          }}
           onError={(message) => setToast(message)}
         />
       )}

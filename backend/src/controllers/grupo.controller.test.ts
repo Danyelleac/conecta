@@ -25,17 +25,26 @@ vi.mock('../services/grupo.service', () => ({
   listMembros: vi.fn(),
   findMembroByEmail: vi.fn(),
   createMembro: vi.fn(),
+  deleteMembro: vi.fn(),
+  listEventos: vi.fn(),
+  proximoEvento: vi.fn((eventos: { dataHora: Date }[]) => eventos[0] ?? null),
+  createEvento: vi.fn(),
+  updateGrupo: vi.fn(),
 }));
 
-import { create, inscrever, list, membros, remove } from './grupo.controller';
+import { create, criarEvento, descadastrar, eventos, inscrever, list, membros, remove, update } from './grupo.controller';
 import {
+  createEvento,
   createMembro,
   deleteGrupo,
+  deleteMembro,
   findGrupoById,
   findMembroByEmail,
   findUserById,
+  listEventos,
   listGrupos,
   listMembros,
+  updateGrupo,
 } from '../services/grupo.service';
 
 describe('grupo.controller', () => {
@@ -189,5 +198,119 @@ describe('grupo.controller', () => {
     expect(createMembro).toHaveBeenCalledWith(10, { nome: 'Ana Souza', email: 'ana@conecta.dev' });
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith(membroAna);
+  });
+
+  it('impede sair do grupo sem autenticação', async () => {
+    const res = mockRes();
+    await descadastrar(mockReq({ params: { id: '10' } }), res);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(deleteMembro).not.toHaveBeenCalled();
+  });
+
+  it('impede a organizadora de sair do próprio grupo', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    const res = mockRes();
+    await descadastrar(mockReq({ header: vi.fn().mockReturnValue('1'), params: { id: '10' } }), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(deleteMembro).not.toHaveBeenCalled();
+  });
+
+  it('remove a inscrição da participante', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup({ criadorId: 1 }));
+    vi.mocked(findUserById).mockResolvedValue({ id: 2, nome: 'Lucas Lima', email: 'lucas@conecta.dev' });
+    vi.mocked(findMembroByEmail).mockResolvedValue({
+      ...membroAna,
+      nome: 'Lucas Lima',
+      email: 'lucas@conecta.dev',
+    });
+    const res = mockRes();
+    await descadastrar(mockReq({ header: vi.fn().mockReturnValue('2'), params: { id: '10' } }), res);
+    expect(deleteMembro).toHaveBeenCalledWith(10, 'lucas@conecta.dev');
+    expect(res.sendStatus).toHaveBeenCalledWith(204);
+  });
+
+  it('lista eventos e o próximo encontro', async () => {
+    const encontro = {
+      id: 1,
+      titulo: 'Café literário',
+      dataHora: new Date('2026-09-06T10:30:00.000Z'),
+      local: 'Café das Flores',
+      descricao: 'Conversa sobre o livro do mês.',
+      createdAt: new Date('2026-08-01T12:00:00.000Z'),
+    };
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    vi.mocked(listEventos).mockResolvedValue([encontro]);
+    const res = mockRes();
+    await eventos(mockReq({ params: { id: '10' } }), res);
+    expect(res.json).toHaveBeenCalledWith({ eventos: [encontro], proximo: encontro });
+  });
+
+  it('impede agendar encontro sem autenticação', async () => {
+    const res = mockRes();
+    await criarEvento(mockReq({ params: { id: '10' } }), res);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(createEvento).not.toHaveBeenCalled();
+  });
+
+  it('impede quem não é organizadora de agendar', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup({ criadorId: 2 }));
+    const res = mockRes();
+    await criarEvento(mockReq({ header: vi.fn().mockReturnValue('1'), params: { id: '10' } }), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(createEvento).not.toHaveBeenCalled();
+  });
+
+  it('agenda encontro da organizadora', async () => {
+    const encontro = {
+      id: 1,
+      titulo: 'Café literário',
+      dataHora: new Date('2026-09-06T10:30:00.000Z'),
+      local: 'Café das Flores',
+      descricao: 'Conversa sobre o livro do mês.',
+      createdAt: new Date('2026-08-01T12:00:00.000Z'),
+    };
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    vi.mocked(createEvento).mockResolvedValue(encontro);
+    const res = mockRes();
+    await criarEvento(
+      mockReq({
+        header: vi.fn().mockReturnValue('1'),
+        params: { id: '10' },
+        body: {
+          titulo: 'Café literário',
+          dataHora: '2026-09-06T10:30',
+          local: 'Café das Flores',
+          descricao: 'Conversa sobre o livro do mês.',
+        },
+      }),
+      res,
+    );
+    expect(createEvento).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
+
+  it('impede editar grupo de outra pessoa', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup({ criadorId: 2 }));
+    const res = mockRes();
+    await update(mockReq({ header: vi.fn().mockReturnValue('1'), params: { id: '10' }, body: grupoValido }), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(updateGrupo).not.toHaveBeenCalled();
+  });
+
+  it('atualiza o grupo da criadora', async () => {
+    const atualizado = makeGroup({ nome: 'Clube atualizado', whatsapp: 'https://chat.whatsapp.com/abc' });
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    vi.mocked(updateGrupo).mockResolvedValue(atualizado);
+    const res = mockRes();
+    await update(
+      mockReq({
+        header: vi.fn().mockReturnValue('1'),
+        params: { id: '10' },
+        body: { ...grupoValido, nome: 'Clube atualizado', whatsapp: 'https://chat.whatsapp.com/abc' },
+      }),
+      res,
+    );
+    expect(updateGrupo).toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(atualizado);
   });
 });

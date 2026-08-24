@@ -1,4 +1,4 @@
-import type { Grupo, GrupoInput, Membro, MembroInput, User } from '../types';
+import type { Evento, EventoInput, Grupo, GrupoInput, Membro, MembroInput, User } from '../types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 
@@ -64,6 +64,13 @@ export const api = {
   listMembros: (grupoId: number) => request<{ total: number; membros: Membro[] }>(`/grupos/${grupoId}/membros`),
   inscrever: (grupoId: number, body: MembroInput) =>
     request<Membro>(`/grupos/${grupoId}/membros`, { method: 'POST', body: JSON.stringify(body) }),
+  descadastrar: (grupoId: number) => request<void>(`/grupos/${grupoId}/membros`, { method: 'DELETE' }),
+  listEventos: (grupoId: number) =>
+    request<{ eventos: Evento[]; proximo: Evento | null }>(`/grupos/${grupoId}/eventos`),
+  criarEvento: (grupoId: number, body: EventoInput) =>
+    request<Evento>(`/grupos/${grupoId}/eventos`, { method: 'POST', body: JSON.stringify(body) }),
+  update: (id: number, body: GrupoInput) =>
+    request<Grupo>(`/grupos/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   login: (body: { email: string; senha: string }) =>
     request<User>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
   register: (body: { nome: string; email: string; senha: string }) =>

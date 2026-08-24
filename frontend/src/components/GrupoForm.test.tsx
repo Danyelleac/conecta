@@ -29,6 +29,7 @@ describe('GrupoForm', () => {
       frequencia: 'Mensal',
       cidade: 'São Paulo',
       descricao: 'Encontros mensais de literatura.',
+      whatsapp: '',
     });
     expect(screen.getByPlaceholderText('Ex.: Clube do Livro')).toHaveValue('');
   });

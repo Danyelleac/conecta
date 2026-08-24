@@ -82,4 +82,11 @@ Para apagar também os dados persistidos:
 docker compose down -v
 ```
 
+## Diagramas UML (avaliação final)
+
+Documentação arquitetural em [docs/uml/](docs/uml/):
+
+- [Diagrama de casos de uso](docs/uml/casos-de-uso.svg)
+- [Diagrama de classes](docs/uml/classes.svg)
+
 Mais detalhes em [docs/aplicacao.md](docs/aplicacao.md) e [docs/README.md](docs/README.md).

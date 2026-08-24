@@ -5,6 +5,7 @@ import { hash } from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
+  await prisma.evento.deleteMany();
   await prisma.membro.deleteMany();
   await prisma.grupo.deleteMany();
   await prisma.user.deleteMany();
@@ -36,6 +37,7 @@ async function main() {
       descricao:
         'Encontros para conversar sobre ficção, café e boas histórias. Aos sabados às 10h30min no café da esquina rua das flores, 123 - Centro - São Paulo, SP.',
       criadorId: danyelle.id,
+      whatsapp: 'https://chat.whatsapp.com/clube-do-livro',
     },
   });
 
@@ -73,6 +75,16 @@ async function main() {
       { nome: lucas.nome, email: lucas.email, grupoId: corrida.id },
       { nome: 'João Ribeiro', email: 'joao@conecta.dev', grupoId: corrida.id },
     ],
+  });
+
+  await prisma.evento.create({
+    data: {
+      titulo: 'Café literário de setembro',
+      dataHora: new Date('2026-09-06T13:30:00.000Z'),
+      local: 'Café das Flores, Rua das Flores 123 — Centro, São Paulo',
+      descricao: 'Conversa sobre o livro do mês, café e indicações de leitura.',
+      grupoId: livro.id,
+    },
   });
 }
 

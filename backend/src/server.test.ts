@@ -3,8 +3,9 @@ import request from 'supertest';
 
 const prisma = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), create: vi.fn() },
-  grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
-  membro: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
+  grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  membro: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), delete: vi.fn() },
+  evento: { findMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
   $transaction: vi.fn(),
 }));
 
@@ -13,6 +14,7 @@ vi.mock('@prisma/client', () => ({
     user = prisma.user;
     grupo = prisma.grupo;
     membro = prisma.membro;
+    evento = prisma.evento;
     $transaction = prisma.$transaction;
   },
 }));
@@ -186,5 +188,81 @@ describe('server', () => {
       .send({ nome: 'Ana Souza', email: 'ana@conecta.dev' });
     expect(response.status).toBe(201);
     expect(response.body.email).toBe('ana@conecta.dev');
+  });
+
+  it('remove inscrição da participante autenticada', async () => {
+    prisma.grupo.findUnique.mockResolvedValue(makeGroup({ criadorId: 1 }));
+    prisma.user.findUnique.mockResolvedValue({ id: 2, nome: 'Lucas Lima', email: 'lucas@conecta.dev' });
+    prisma.membro.findUnique.mockResolvedValue({
+      ...membroAna,
+      nome: 'Lucas Lima',
+      email: 'lucas@conecta.dev',
+    });
+    prisma.membro.delete.mockResolvedValue({});
+    const response = await request(app).delete('/grupos/10/membros').set('x-user-id', '2');
+    expect(response.status).toBe(204);
+  });
+
+  it('lista eventos do grupo', async () => {
+    const encontro = {
+      id: 1,
+      titulo: 'Café literário',
+      dataHora: new Date('2026-09-06T10:30:00.000Z'),
+      local: 'Café das Flores',
+      descricao: 'Conversa sobre o livro do mês.',
+      createdAt: new Date('2026-08-01T12:00:00.000Z'),
+    };
+    prisma.grupo.findUnique.mockResolvedValue(makeGroup());
+    prisma.evento.findMany.mockResolvedValue([encontro]);
+    const response = await request(app).get('/grupos/10/eventos');
+    expect(response.status).toBe(200);
+    expect(response.body.proximo.titulo).toBe('Café literário');
+  });
+
+  it('impede agendar encontro sem x-user-id', async () => {
+    const response = await request(app).post('/grupos/10/eventos').send({
+      titulo: 'Café literário',
+      dataHora: '2026-09-06T10:30',
+      local: 'Café das Flores',
+      descricao: 'Conversa sobre o livro do mês.',
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it('agenda encontro da organizadora e substitui o anterior', async () => {
+    prisma.grupo.findUnique.mockResolvedValue(makeGroup());
+    prisma.$transaction.mockImplementation(async (fn: (tx: typeof prisma) => unknown) => fn(prisma));
+    prisma.evento.deleteMany.mockResolvedValue({ count: 1 });
+    prisma.evento.create.mockResolvedValue({
+      id: 2,
+      titulo: 'Café literário',
+      dataHora: new Date('2026-09-06T10:30:00.000Z'),
+      local: 'Café das Flores',
+      descricao: 'Conversa sobre o livro do mês.',
+      createdAt: new Date('2026-08-01T12:00:00.000Z'),
+    });
+    const response = await request(app)
+      .post('/grupos/10/eventos')
+      .set('x-user-id', '1')
+      .send({
+        titulo: 'Café literário',
+        dataHora: '2026-09-06T10:30',
+        local: 'Café das Flores',
+        descricao: 'Conversa sobre o livro do mês.',
+      });
+    expect(response.status).toBe(201);
+    expect(prisma.evento.deleteMany).toHaveBeenCalledWith({ where: { grupoId: 10 } });
+    expect(response.body.titulo).toBe('Café literário');
+  });
+
+  it('atualiza o grupo da criadora', async () => {
+    prisma.grupo.findUnique.mockResolvedValue(makeGroup());
+    prisma.grupo.update.mockResolvedValue(makeGroup({ nome: 'Clube atualizado' }));
+    const response = await request(app)
+      .put('/grupos/10')
+      .set('x-user-id', '1')
+      .send({ ...grupoValido, nome: 'Clube atualizado', whatsapp: 'https://chat.whatsapp.com/abc' });
+    expect(response.status).toBe(200);
+    expect(response.body.nome).toBe('Clube atualizado');
   });
 });

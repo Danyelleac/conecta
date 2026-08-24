@@ -22,9 +22,11 @@ model Grupo {
   cidade     String
   frequencia String
   descricao  String
+  whatsapp   String?
   criadorId  Int
   criador    User     @relation(fields: [criadorId], references: [id], onDelete: Cascade)
   membros    Membro[]
+  eventos    Evento[]
   createdAt  DateTime @default(now())
 }
 
@@ -37,4 +39,15 @@ model Membro {
   createdAt DateTime @default(now())
 
   @@unique([grupoId, email])
+}
+
+model Evento {
+  id        Int      @id @default(autoincrement())
+  titulo    String
+  dataHora  DateTime
+  local     String
+  descricao String
+  grupoId   Int
+  grupo     Grupo    @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }
