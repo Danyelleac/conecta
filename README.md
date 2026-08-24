@@ -6,7 +6,7 @@ Plataforma social para criar e descobrir comunidades locais por interesses (livr
 - Frontend (React + Vite + Tailwind): porta **5173**
 - Banco local (Docker): `localhost:5433`, database `conectadb`
 
-Usuária de demonstração: **Danyelle Amarante** (`danyelle@conecta.dev` / `123456`).
+Usuária de demonstração: **Danyelle Amarante** (`danyelle@conecta.dev` / `123456`). Também há **Lucas Lima** (`lucas@conecta.dev` / `123456`) — só a criadora exclui o próprio grupo.
 
 ## Pré-requisitos
 

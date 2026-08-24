@@ -14,7 +14,15 @@ describe('GrupoCard', () => {
     render(<GrupoCard grupo={grupoLivros} onOpen={vi.fn()} />);
     expect(screen.getByText('Clube do Livro')).toBeInTheDocument();
     expect(screen.getByText('São Paulo')).toBeInTheDocument();
+    expect(screen.getByText('2 participantes')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+  });
+
+  it('mostra Excluir apenas para a criadora', async () => {
+    const onDelete = vi.fn();
+    render(<GrupoCard grupo={grupoLivros} onOpen={vi.fn()} canDelete onDelete={onDelete} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    expect(onDelete).toHaveBeenCalled();
   });
 
   it('abre o grupo pelo card e pelo botão', async () => {

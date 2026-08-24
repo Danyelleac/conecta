@@ -1,9 +1,11 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { hash } from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  await prisma.membro.deleteMany();
   await prisma.grupo.deleteMany();
   await prisma.user.deleteMany();
 
@@ -25,33 +27,51 @@ async function main() {
     },
   });
 
-  await prisma.grupo.createMany({
+  const livro = await prisma.grupo.create({
+    data: {
+      nome: 'Clube do Livro',
+      categoria: 'Livros',
+      cidade: 'São Paulo, SP',
+      frequencia: 'Mensal',
+      descricao:
+        'Encontros para conversar sobre ficção, café e boas histórias. Aos sabados às 10h30min no café da esquina rua das flores, 123 - Centro - São Paulo, SP.',
+      criadorId: danyelle.id,
+    },
+  });
+
+  const trilha = await prisma.grupo.create({
+    data: {
+      nome: 'Trilha & Natureza',
+      categoria: 'Trilha',
+      cidade: 'Santo André, SP',
+      frequencia: 'Quinzenal',
+      descricao:
+        'Caminhadas leves na Serra do Mar e em Paranapiacaba. Aos domingos às 8h30min na entrada do parque da cidade de Santo André, SP.',
+      criadorId: lucas.id,
+    },
+  });
+
+  const corrida = await prisma.grupo.create({
+    data: {
+      nome: 'Corrida no Ibirapuera',
+      categoria: 'Corrida',
+      cidade: 'São Paulo, SP',
+      frequencia: 'Semanal',
+      descricao:
+        'Treinos de 5 km. Todos os ritmos são bem-vindos. Aos segundas às 18h30min na entrada do parque do Ibirapuera, São Paulo, SP.',
+      criadorId: lucas.id,
+    },
+  });
+
+  await prisma.membro.createMany({
     data: [
-      {
-        nome: 'Clube do Livro',
-        categoria: 'Livros',
-        cidade: 'São Paulo',
-        frequencia: 'Mensal',
-        descricao:
-          'Encontros mensais para conversar sobre literatura contemporânea e clássicos brasileiros.',
-        criadorId: danyelle.id,
-      },
-      {
-        nome: 'Trilha & Natureza',
-        categoria: 'Trilha',
-        cidade: 'Santo André',
-        frequencia: 'Quinzenal',
-        descricao: 'Caminhadas leves na Serra do Mar, com foco em iniciantes e ritmo colaborativo.',
-        criadorId: lucas.id,
-      },
-      {
-        nome: 'Corrida no Ibirapuera',
-        categoria: 'Corrida',
-        cidade: 'São Paulo',
-        frequencia: 'Semanal',
-        descricao: 'Treinos semanais de corrida no Parque Ibirapuera, do trote ao ritmo intermediário.',
-        criadorId: lucas.id,
-      },
+      { nome: danyelle.nome, email: danyelle.email, grupoId: livro.id },
+      { nome: 'Ana Souza', email: 'ana@conecta.dev', grupoId: livro.id },
+      { nome: 'Pedro Alves', email: 'pedro@conecta.dev', grupoId: livro.id },
+      { nome: lucas.nome, email: lucas.email, grupoId: trilha.id },
+      { nome: 'Marina Costa', email: 'marina@conecta.dev', grupoId: trilha.id },
+      { nome: lucas.nome, email: lucas.email, grupoId: corrida.id },
+      { nome: 'João Ribeiro', email: 'joao@conecta.dev', grupoId: corrida.id },
     ],
   });
 }

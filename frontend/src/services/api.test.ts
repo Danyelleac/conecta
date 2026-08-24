@@ -26,6 +26,28 @@ describe('api', () => {
     );
   });
 
+  it('envia cidade e categoria na query da listagem', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse([]));
+    await api.list({ cidade: '  paulo  ', categoria: 'Livros' });
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/grupos?cidade=paulo&categoria=Livros',
+      expect.any(Object),
+    );
+  });
+
+  it('exclui grupo e trata 204 sem JSON', async () => {
+    localStorage.setItem('conecta-user', JSON.stringify(userDanyelle));
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(null, 204));
+    await expect(api.remove(1)).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/grupos/1',
+      expect.objectContaining({
+        method: 'DELETE',
+        headers: expect.objectContaining({ 'x-user-id': '1' }),
+      }),
+    );
+  });
+
   it('envia o x-user-id quando há usuário salvo', async () => {
     localStorage.setItem('conecta-user', JSON.stringify(userDanyelle));
     vi.mocked(fetch).mockResolvedValue(jsonResponse(grupoLivros, 201));
@@ -66,5 +88,24 @@ describe('api', () => {
       jsonResponse({ error: { fieldErrors: { nome: ['O nome deve ter pelo menos 3 caracteres.'] } } }, 400),
     );
     await expect(api.list()).rejects.toThrow('O nome deve ter pelo menos 3 caracteres.');
+  });
+
+  it('lista e inscreve membros do grupo', async () => {
+    const membro = {
+      id: 1,
+      nome: 'Ana Souza',
+      email: 'ana@conecta.dev',
+      createdAt: '2026-08-20T12:00:00.000Z',
+    };
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ total: 1, membros: [membro] }));
+    await expect(api.listMembros(1)).resolves.toEqual({ total: 1, membros: [membro] });
+    expect(fetch).toHaveBeenCalledWith('http://localhost:3001/grupos/1/membros', expect.any(Object));
+
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(membro, 201));
+    await expect(api.inscrever(1, { nome: 'Ana Souza', email: 'ana@conecta.dev' })).resolves.toEqual(membro);
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/grupos/1/membros',
+      expect.objectContaining({ method: 'POST' }),
+    );
   });
 });

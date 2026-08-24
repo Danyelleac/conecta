@@ -1,4 +1,5 @@
 export const openApiSpec = {
+
   openapi: '3.0.3',
   info: {
     title: 'Conecta API',
@@ -82,6 +83,22 @@ export const openApiSpec = {
     '/grupos': {
       get: {
         summary: 'Listar grupos',
+        parameters: [
+          {
+            name: 'cidade',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Filtro parcial de cidade (contains, case-insensitive).',
+          },
+          {
+            name: 'categoria',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Filtro exato de categoria (equals, case-insensitive).',
+          },
+        ],
         responses: { 200: { description: 'Lista de grupos com criador' } },
       },
       post: {
@@ -109,6 +126,77 @@ export const openApiSpec = {
           201: { description: 'Grupo criado' },
           400: { description: 'Validação' },
           401: { description: 'Sem autenticação' },
+        },
+      },
+    },
+    '/grupos/{id}/membros': {
+      get: {
+        summary: 'Listar membros do grupo',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          200: { description: 'Total e lista de membros' },
+          400: { description: 'Id inválido' },
+          404: { description: 'Grupo não encontrado' },
+        },
+      },
+      post: {
+        summary: 'Inscrever participante no grupo',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['nome', 'email'],
+                properties: {
+                  nome: { type: 'string' },
+                  email: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          201: { description: 'Participante inscrito' },
+          400: { description: 'Validação ou id inválido' },
+          404: { description: 'Grupo não encontrado' },
+          409: { description: 'E-mail já inscrito no grupo' },
+        },
+      },
+    },
+    '/grupos/{id}': {
+      delete: {
+        summary: 'Excluir grupo',
+        security: [{ UserId: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          204: { description: 'Grupo excluído' },
+          400: { description: 'Id inválido' },
+          401: { description: 'Sem autenticação' },
+          403: { description: 'Não é a criadora' },
+          404: { description: 'Grupo não encontrado' },
         },
       },
     },

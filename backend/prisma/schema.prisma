@@ -24,5 +24,17 @@ model Grupo {
   descricao  String
   criadorId  Int
   criador    User     @relation(fields: [criadorId], references: [id], onDelete: Cascade)
+  membros    Membro[]
   createdAt  DateTime @default(now())
+}
+
+model Membro {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  email     String
+  grupoId   Int
+  grupo     Grupo    @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([grupoId, email])
 }
