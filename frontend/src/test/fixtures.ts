@@ -22,6 +22,7 @@ export const grupoLivros: Grupo = {
   criadorId: 1,
   criador: userDanyelle,
   createdAt: '2026-08-01T12:00:00.000Z',
+  _count: { membros: 2 },
 };
 
 export const grupoTrilha: Grupo = {
@@ -34,4 +35,5 @@ export const grupoTrilha: Grupo = {
   descricao: 'Caminhadas leves na Serra do Mar.',
   criadorId: 2,
   criador: userLucas,
+  _count: { membros: 1 },
 };

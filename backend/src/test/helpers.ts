@@ -11,6 +11,13 @@ export const grupoValido = {
 
 export const criador = { id: 1, nome: 'Danyelle Amarante', email: 'danyelle@conecta.dev' };
 
+export const membroAna = {
+  id: 1,
+  nome: 'Ana Souza',
+  email: 'ana@conecta.dev',
+  createdAt: new Date('2026-08-20T12:00:00.000Z'),
+};
+
 export function makeGroup(overrides: Record<string, unknown> = {}) {
   return {
     id: 10,
@@ -18,6 +25,7 @@ export function makeGroup(overrides: Record<string, unknown> = {}) {
     criadorId: 1,
     criador,
     createdAt: new Date('2026-08-01T12:00:00.000Z'),
+    _count: { membros: 0 },
     ...overrides,
   };
 }

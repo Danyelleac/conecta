@@ -1,4 +1,5 @@
 export const openApiSpec = {
+
   openapi: '3.0.3',
   info: {
     title: 'Conecta API',
@@ -125,6 +126,56 @@ export const openApiSpec = {
           201: { description: 'Grupo criado' },
           400: { description: 'Validação' },
           401: { description: 'Sem autenticação' },
+        },
+      },
+    },
+    '/grupos/{id}/membros': {
+      get: {
+        summary: 'Listar membros do grupo',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          200: { description: 'Total e lista de membros' },
+          400: { description: 'Id inválido' },
+          404: { description: 'Grupo não encontrado' },
+        },
+      },
+      post: {
+        summary: 'Inscrever participante no grupo',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['nome', 'email'],
+                properties: {
+                  nome: { type: 'string' },
+                  email: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          201: { description: 'Participante inscrito' },
+          400: { description: 'Validação ou id inválido' },
+          404: { description: 'Grupo não encontrado' },
+          409: { description: 'E-mail já inscrito no grupo' },
         },
       },
     },

@@ -89,4 +89,23 @@ describe('api', () => {
     );
     await expect(api.list()).rejects.toThrow('O nome deve ter pelo menos 3 caracteres.');
   });
+
+  it('lista e inscreve membros do grupo', async () => {
+    const membro = {
+      id: 1,
+      nome: 'Ana Souza',
+      email: 'ana@conecta.dev',
+      createdAt: '2026-08-20T12:00:00.000Z',
+    };
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ total: 1, membros: [membro] }));
+    await expect(api.listMembros(1)).resolves.toEqual({ total: 1, membros: [membro] });
+    expect(fetch).toHaveBeenCalledWith('http://localhost:3001/grupos/1/membros', expect.any(Object));
+
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(membro, 201));
+    await expect(api.inscrever(1, { nome: 'Ana Souza', email: 'ana@conecta.dev' })).resolves.toEqual(membro);
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/grupos/1/membros',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
 });

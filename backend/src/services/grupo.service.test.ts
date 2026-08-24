@@ -2,19 +2,33 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const prisma = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), create: vi.fn() },
-  grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
+  grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), delete: vi.fn() },
+  membro: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
+  $transaction: vi.fn(),
 }));
 
 vi.mock('@prisma/client', () => ({
   PrismaClient: class {
     user = prisma.user;
     grupo = prisma.grupo;
+    membro = prisma.membro;
+    $transaction = prisma.$transaction;
   },
 }));
 
-import { createGrupo, criadorSelect, deleteGrupo, findGrupoById, listGrupos } from './grupo.service';
+import {
+  createGrupo,
+  createMembro,
+  deleteGrupo,
+  findGrupoById,
+  findMembroByEmail,
+  grupoInclude,
+  listGrupos,
+  listMembros,
+  membroSelect,
+} from './grupo.service';
 import { cadastrar, login } from './auth.service';
-import { criador, grupoValido, makeGroup } from '../test/helpers';
+import { criador, grupoValido, makeGroup, membroAna } from '../test/helpers';
 
 vi.mock('bcryptjs', () => ({
   hash: vi.fn().mockResolvedValue('hashed'),
@@ -33,7 +47,7 @@ describe('grupo.service', () => {
     await listGrupos();
     expect(prisma.grupo.findMany).toHaveBeenCalledWith({
       where: {},
-      include: criadorSelect,
+      include: grupoInclude,
       orderBy: { createdAt: 'desc' },
     });
   });
@@ -44,7 +58,7 @@ describe('grupo.service', () => {
     await listGrupos(where);
     expect(prisma.grupo.findMany).toHaveBeenCalledWith({
       where,
-      include: criadorSelect,
+      include: grupoInclude,
       orderBy: { createdAt: 'desc' },
     });
   });
@@ -54,7 +68,7 @@ describe('grupo.service', () => {
     await findGrupoById(10);
     expect(prisma.grupo.findUnique).toHaveBeenCalledWith({
       where: { id: 10 },
-      include: criadorSelect,
+      include: grupoInclude,
     });
   });
 
@@ -64,12 +78,51 @@ describe('grupo.service', () => {
     expect(prisma.grupo.delete).toHaveBeenCalledWith({ where: { id: 10 } });
   });
 
-  it('cria grupo associado à criadora', async () => {
-    prisma.grupo.create.mockResolvedValue(makeGroup());
-    await createGrupo(grupoValido, 1);
+  it('cria grupo associado à criadora e a inscreve como membro', async () => {
+    const group = makeGroup({ _count: { membros: 1 } });
+    prisma.$transaction.mockImplementation(async (fn: (tx: typeof prisma) => unknown) => fn(prisma));
+    prisma.grupo.create.mockResolvedValue(group);
+    prisma.membro.create.mockResolvedValue({
+      id: 1,
+      nome: criador.nome,
+      email: criador.email,
+      createdAt: new Date(),
+    });
+    prisma.grupo.findUniqueOrThrow.mockResolvedValue(group);
+    await createGrupo(grupoValido, criador);
     expect(prisma.grupo.create).toHaveBeenCalledWith({
       data: { ...grupoValido, criadorId: 1 },
-      include: criadorSelect,
+    });
+    expect(prisma.membro.create).toHaveBeenCalledWith({
+      data: { nome: criador.nome, email: criador.email.toLowerCase(), grupoId: 10 },
+    });
+  });
+
+  it('lista membros do grupo por createdAt asc', async () => {
+    prisma.membro.findMany.mockResolvedValue([membroAna]);
+    await listMembros(10);
+    expect(prisma.membro.findMany).toHaveBeenCalledWith({
+      where: { grupoId: 10 },
+      select: membroSelect,
+      orderBy: { createdAt: 'asc' },
+    });
+  });
+
+  it('busca membro pelo e-mail no grupo', async () => {
+    prisma.membro.findUnique.mockResolvedValue(membroAna);
+    await findMembroByEmail(10, 'ana@conecta.dev');
+    expect(prisma.membro.findUnique).toHaveBeenCalledWith({
+      where: { grupoId_email: { grupoId: 10, email: 'ana@conecta.dev' } },
+      select: membroSelect,
+    });
+  });
+
+  it('cria membro associado ao grupo', async () => {
+    prisma.membro.create.mockResolvedValue(membroAna);
+    await createMembro(10, { nome: 'Ana Souza', email: 'ana@conecta.dev' });
+    expect(prisma.membro.create).toHaveBeenCalledWith({
+      data: { nome: 'Ana Souza', email: 'ana@conecta.dev', grupoId: 10 },
+      select: membroSelect,
     });
   });
 });

@@ -14,6 +14,7 @@ describe('GrupoCard', () => {
     render(<GrupoCard grupo={grupoLivros} onOpen={vi.fn()} />);
     expect(screen.getByText('Clube do Livro')).toBeInTheDocument();
     expect(screen.getByText('São Paulo')).toBeInTheDocument();
+    expect(screen.getByText('2 participantes')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
   });
 

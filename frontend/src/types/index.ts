@@ -4,6 +4,13 @@ export type User = {
   email: string;
 };
 
+export type Membro = {
+  id: number;
+  nome: string;
+  email: string;
+  createdAt: string;
+};
+
 export type Grupo = {
   id: number;
   nome: string;
@@ -14,6 +21,7 @@ export type Grupo = {
   criadorId: number;
   criador: User;
   createdAt: string;
+  _count: { membros: number };
 };
 
 export type GrupoInput = {
@@ -22,4 +30,9 @@ export type GrupoInput = {
   cidade: string;
   frequencia: string;
   descricao: string;
+};
+
+export type MembroInput = {
+  nome: string;
+  email: string;
 };

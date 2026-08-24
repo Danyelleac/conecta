@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { grupoValido, makeGroup, mockReq, mockRes } from '../test/helpers';
+import { grupoValido, makeGroup, membroAna, mockReq, mockRes, criador } from '../test/helpers';
 
 const prisma = vi.hoisted(() => ({
   grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
@@ -7,17 +7,36 @@ const prisma = vi.hoisted(() => ({
 
 vi.mock('../services/grupo.service', () => ({
   prisma,
-  criadorSelect: { criador: { select: { id: true, nome: true, email: true } } },
+  grupoInclude: {
+    criador: { select: { id: true, nome: true, email: true } },
+    _count: { select: { membros: true } },
+  },
+  criadorSelect: {
+    criador: { select: { id: true, nome: true, email: true } },
+    _count: { select: { membros: true } },
+  },
   listGrupos: vi.fn(),
-  createGrupo: vi.fn(async (data: unknown, criadorId: number) =>
-    prisma.grupo.create({ data: { ...(data as object), criadorId } }),
+  createGrupo: vi.fn(async (data: unknown, criador: { id: number }) =>
+    prisma.grupo.create({ data: { ...(data as object), criadorId: criador.id } }),
   ),
   findGrupoById: vi.fn(),
+  findUserById: vi.fn(),
   deleteGrupo: vi.fn(),
+  listMembros: vi.fn(),
+  findMembroByEmail: vi.fn(),
+  createMembro: vi.fn(),
 }));
 
-import { create, list, remove } from './grupo.controller';
-import { deleteGrupo, findGrupoById, listGrupos } from '../services/grupo.service';
+import { create, inscrever, list, membros, remove } from './grupo.controller';
+import {
+  createMembro,
+  deleteGrupo,
+  findGrupoById,
+  findMembroByEmail,
+  findUserById,
+  listGrupos,
+  listMembros,
+} from '../services/grupo.service';
 
 describe('grupo.controller', () => {
   beforeEach(() => {
@@ -66,6 +85,7 @@ describe('grupo.controller', () => {
 
   it('cria grupo quando a usuária está autenticada', async () => {
     const group = makeGroup();
+    vi.mocked(findUserById).mockResolvedValue(criador);
     prisma.grupo.create.mockResolvedValue(group);
     const res = mockRes();
     await create(mockReq({ header: vi.fn().mockReturnValue('1'), body: grupoValido }), res);
@@ -108,5 +128,66 @@ describe('grupo.controller', () => {
     await remove(mockReq({ header: vi.fn().mockReturnValue('1'), params: { id: '10' } }), res);
     expect(deleteGrupo).toHaveBeenCalledWith(10);
     expect(res.sendStatus).toHaveBeenCalledWith(204);
+  });
+
+  it('lista membros do grupo', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    vi.mocked(listMembros).mockResolvedValue([membroAna]);
+    const res = mockRes();
+    await membros(mockReq({ params: { id: '10' } }), res);
+    expect(res.json).toHaveBeenCalledWith({ total: 1, membros: [membroAna] });
+  });
+
+  it('retorna 404 ao listar membros de grupo inexistente', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(null);
+    const res = mockRes();
+    await membros(mockReq({ params: { id: '99' } }), res);
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(listMembros).not.toHaveBeenCalled();
+  });
+
+  it('rejeita inscrição com payload inválido', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    const res = mockRes();
+    await inscrever(mockReq({ params: { id: '10' }, body: { nome: 'A', email: 'invalido' } }), res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(createMembro).not.toHaveBeenCalled();
+  });
+
+  it('impede e-mail duplicado no mesmo grupo', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    vi.mocked(findMembroByEmail).mockResolvedValue(membroAna);
+    const res = mockRes();
+    await inscrever(
+      mockReq({ params: { id: '10' }, body: { nome: 'Ana Souza', email: 'ana@conecta.dev' } }),
+      res,
+    );
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(createMembro).not.toHaveBeenCalled();
+  });
+
+  it('impede a criadora de se inscrever no próprio grupo', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    const res = mockRes();
+    await inscrever(
+      mockReq({ params: { id: '10' }, body: { nome: criador.nome, email: criador.email } }),
+      res,
+    );
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(createMembro).not.toHaveBeenCalled();
+  });
+
+  it('inscreve participante no grupo', async () => {
+    vi.mocked(findGrupoById).mockResolvedValue(makeGroup());
+    vi.mocked(findMembroByEmail).mockResolvedValue(null);
+    vi.mocked(createMembro).mockResolvedValue(membroAna);
+    const res = mockRes();
+    await inscrever(
+      mockReq({ params: { id: '10' }, body: { nome: 'Ana Souza', email: 'Ana@conecta.dev' } }),
+      res,
+    );
+    expect(createMembro).toHaveBeenCalledWith(10, { nome: 'Ana Souza', email: 'ana@conecta.dev' });
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.json).toHaveBeenCalledWith(membroAna);
   });
 });

@@ -5,5 +5,7 @@ describe('openapi', () => {
   it('usa o título Conecta API e o header x-user-id', () => {
     expect(openApiSpec.info.title).toBe('Conecta API');
     expect(openApiSpec.components.securitySchemes.UserId.name).toBe('x-user-id');
+    expect(openApiSpec.paths['/grupos/{id}/membros'].get).toBeDefined();
+    expect(openApiSpec.paths['/grupos/{id}/membros'].post).toBeDefined();
   });
 });
