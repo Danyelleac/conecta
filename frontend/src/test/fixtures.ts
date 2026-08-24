@@ -23,6 +23,7 @@ export const grupoLivros: Grupo = {
   criador: userDanyelle,
   createdAt: '2026-08-01T12:00:00.000Z',
   _count: { membros: 2 },
+  whatsapp: 'https://chat.whatsapp.com/clube-do-livro',
 };
 
 export const grupoTrilha: Grupo = {
@@ -36,4 +37,5 @@ export const grupoTrilha: Grupo = {
   criadorId: 2,
   criador: userLucas,
   _count: { membros: 1 },
+  whatsapp: null,
 };

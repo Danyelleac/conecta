@@ -36,6 +36,24 @@ export async function deleteGrupo(id: number) {
   return prisma.grupo.delete({ where: { id } });
 }
 
+export async function updateGrupo(
+  id: number,
+  data: {
+    nome: string;
+    categoria: string;
+    cidade: string;
+    frequencia: string;
+    descricao: string;
+    whatsapp?: string | null;
+  },
+) {
+  return prisma.grupo.update({
+    where: { id },
+    data,
+    include: grupoInclude,
+  });
+}
+
 export async function findUserById(id: number) {
   return prisma.user.findUnique({
     where: { id },
@@ -50,6 +68,7 @@ export async function createGrupo(
     cidade: string;
     frequencia: string;
     descricao: string;
+    whatsapp?: string | null;
   },
   criador: { id: number; nome: string; email: string },
 ) {
@@ -92,5 +111,45 @@ export async function createMembro(grupoId: number, data: { nome: string; email:
   return prisma.membro.create({
     data: { ...data, grupoId },
     select: membroSelect,
+  });
+}
+
+export async function deleteMembro(grupoId: number, email: string) {
+  return prisma.membro.delete({
+    where: { grupoId_email: { grupoId, email } },
+  });
+}
+
+export const eventoSelect = {
+  id: true,
+  titulo: true,
+  dataHora: true,
+  local: true,
+  descricao: true,
+  createdAt: true,
+} as const;
+
+export async function listEventos(grupoId: number) {
+  return prisma.evento.findMany({
+    where: { grupoId },
+    select: eventoSelect,
+    orderBy: { dataHora: 'asc' },
+  });
+}
+
+export function proximoEvento<T extends { dataHora: Date }>(eventos: T[], agora = new Date()) {
+  return eventos.find((evento) => evento.dataHora.getTime() >= agora.getTime()) ?? null;
+}
+
+export async function createEvento(
+  grupoId: number,
+  data: { titulo: string; dataHora: Date; local: string; descricao: string },
+) {
+  return prisma.$transaction(async (tx) => {
+    await tx.evento.deleteMany({ where: { grupoId } });
+    return tx.evento.create({
+      data: { ...data, grupoId },
+      select: eventoSelect,
+    });
   });
 }

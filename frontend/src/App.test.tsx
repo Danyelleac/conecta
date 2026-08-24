@@ -13,6 +13,10 @@ vi.mock('./services/api', () => ({
     register: vi.fn(),
     listMembros: vi.fn(),
     inscrever: vi.fn(),
+    descadastrar: vi.fn(),
+    listEventos: vi.fn(),
+    criarEvento: vi.fn(),
+    update: vi.fn(),
   },
 }));
 
@@ -33,6 +37,7 @@ describe('App', () => {
     vi.mocked(api.login).mockResolvedValue(userDanyelle);
     vi.mocked(api.remove).mockResolvedValue(undefined);
     vi.mocked(api.listMembros).mockResolvedValue({ total: 0, membros: [] });
+    vi.mocked(api.listEventos).mockResolvedValue({ eventos: [], proximo: null });
   });
 
   it('lista grupos', async () => {
@@ -122,6 +127,8 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar inscrição' }));
     await waitFor(() => expect(api.inscrever).toHaveBeenCalled());
     expect(await screen.findByText('Inscrição confirmada! Você agora faz parte do grupo.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirmar inscrição' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descadastrar-se' })).toBeInTheDocument();
     expect(screen.getAllByText('3 participantes').length).toBeGreaterThan(0);
   });
 });

@@ -117,6 +117,7 @@ export const openApiSpec = {
                   cidade: { type: 'string' },
                   frequencia: { type: 'string' },
                   descricao: { type: 'string' },
+                  whatsapp: { type: 'string', nullable: true, description: 'Link do grupo no WhatsApp' },
                 },
               },
             },
@@ -178,8 +179,119 @@ export const openApiSpec = {
           409: { description: 'E-mail já inscrito no grupo' },
         },
       },
+      delete: {
+        summary: 'Sair do grupo',
+        security: [{ UserId: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          204: { description: 'Inscrição removida' },
+          400: { description: 'Id inválido' },
+          401: { description: 'Sem autenticação' },
+          403: { description: 'Organizadora não pode sair' },
+          404: { description: 'Grupo ou inscrição não encontrados' },
+        },
+      },
+    },
+    '/grupos/{id}/eventos': {
+      get: {
+        summary: 'Listar encontros do grupo',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          200: { description: 'Lista de eventos e o próximo encontro' },
+          400: { description: 'Id inválido' },
+          404: { description: 'Grupo não encontrado' },
+        },
+      },
+      post: {
+        summary: 'Agendar encontro do grupo',
+        security: [{ UserId: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['titulo', 'dataHora', 'local', 'descricao'],
+                properties: {
+                  titulo: { type: 'string' },
+                  dataHora: { type: 'string', format: 'date-time' },
+                  local: { type: 'string' },
+                  descricao: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          201: { description: 'Encontro agendado (substitui o anterior)' },
+          400: { description: 'Validação ou id inválido' },
+          401: { description: 'Sem autenticação' },
+          403: { description: 'Não é a organizadora' },
+          404: { description: 'Grupo não encontrado' },
+        },
+      },
     },
     '/grupos/{id}': {
+      put: {
+        summary: 'Editar grupo',
+        security: [{ UserId: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['nome', 'categoria', 'cidade', 'frequencia', 'descricao'],
+                properties: {
+                  nome: { type: 'string' },
+                  categoria: { type: 'string' },
+                  cidade: { type: 'string' },
+                  frequencia: { type: 'string' },
+                  descricao: { type: 'string' },
+                  whatsapp: { type: 'string', nullable: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Grupo atualizado' },
+          400: { description: 'Validação ou id inválido' },
+          401: { description: 'Sem autenticação' },
+          403: { description: 'Não é a criadora' },
+          404: { description: 'Grupo não encontrado' },
+        },
+      },
       delete: {
         summary: 'Excluir grupo',
         security: [{ UserId: [] }],

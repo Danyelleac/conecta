@@ -57,6 +57,7 @@ describe('api', () => {
       cidade: grupoLivros.cidade,
       frequencia: grupoLivros.frequencia,
       descricao: grupoLivros.descricao,
+      whatsapp: '',
     });
     expect(fetch).toHaveBeenCalledWith(
       'http://localhost:3001/grupos',
@@ -106,6 +107,53 @@ describe('api', () => {
     expect(fetch).toHaveBeenCalledWith(
       'http://localhost:3001/grupos/1/membros',
       expect.objectContaining({ method: 'POST' }),
+    );
+
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(api.descadastrar(1)).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/grupos/1/membros',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('lista e agenda eventos do grupo', async () => {
+    const evento = {
+      id: 1,
+      titulo: 'Café literário',
+      dataHora: '2026-09-06T13:30:00.000Z',
+      local: 'Café das Flores',
+      descricao: 'Conversa sobre o livro do mês.',
+      createdAt: '2026-08-01T12:00:00.000Z',
+    };
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ eventos: [evento], proximo: evento }));
+    await expect(api.listEventos(1)).resolves.toEqual({ eventos: [evento], proximo: evento });
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(evento, 201));
+    await expect(
+      api.criarEvento(1, {
+        titulo: evento.titulo,
+        dataHora: '2026-09-06T10:30',
+        local: evento.local,
+        descricao: evento.descricao,
+      }),
+    ).resolves.toEqual(evento);
+  });
+
+  it('atualiza o grupo', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ ...grupoLivros, nome: 'Novo nome' }));
+    await expect(
+      api.update(1, {
+        nome: 'Novo nome',
+        categoria: grupoLivros.categoria,
+        cidade: grupoLivros.cidade,
+        frequencia: grupoLivros.frequencia,
+        descricao: grupoLivros.descricao,
+        whatsapp: 'https://chat.whatsapp.com/abc',
+      }),
+    ).resolves.toEqual({ ...grupoLivros, nome: 'Novo nome' });
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/grupos/1',
+      expect.objectContaining({ method: 'PUT' }),
     );
   });
 });

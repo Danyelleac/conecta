@@ -6,6 +6,10 @@ vi.mock('../controllers/grupo.controller', () => ({
   remove: vi.fn(),
   membros: vi.fn(),
   inscrever: vi.fn(),
+  descadastrar: vi.fn(),
+  eventos: vi.fn(),
+  criarEvento: vi.fn(),
+  update: vi.fn(),
 }));
 
 import { grupoRouter } from './grupo.routes';
@@ -25,9 +29,11 @@ describe('grupo.routes', () => {
       expect.arrayContaining([
         { path: '/', methods: expect.arrayContaining(['get']) },
         { path: '/', methods: expect.arrayContaining(['post']) },
+        { path: '/:id', methods: expect.arrayContaining(['put']) },
         { path: '/:id', methods: expect.arrayContaining(['delete']) },
-        { path: '/:id/membros', methods: expect.arrayContaining(['get']) },
-        { path: '/:id/membros', methods: expect.arrayContaining(['post']) },
+        { path: '/:id/eventos', methods: expect.arrayContaining(['get']) },
+        { path: '/:id/membros', methods: expect.arrayContaining(['delete']) },
+        { path: '/:id/eventos', methods: expect.arrayContaining(['post']) },
       ]),
     );
   });

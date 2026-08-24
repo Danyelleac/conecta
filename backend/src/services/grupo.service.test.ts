@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const prisma = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), create: vi.fn() },
-  grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), delete: vi.fn() },
-  membro: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
+  grupo: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  membro: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), delete: vi.fn() },
+  evento: { findMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
   $transaction: vi.fn(),
 }));
 
@@ -12,20 +13,27 @@ vi.mock('@prisma/client', () => ({
     user = prisma.user;
     grupo = prisma.grupo;
     membro = prisma.membro;
+    evento = prisma.evento;
     $transaction = prisma.$transaction;
   },
 }));
 
 import {
+  createEvento,
   createGrupo,
   createMembro,
   deleteGrupo,
+  deleteMembro,
+  eventoSelect,
   findGrupoById,
   findMembroByEmail,
   grupoInclude,
+  listEventos,
   listGrupos,
   listMembros,
   membroSelect,
+  proximoEvento,
+  updateGrupo,
 } from './grupo.service';
 import { cadastrar, login } from './auth.service';
 import { criador, grupoValido, makeGroup, membroAna } from '../test/helpers';
@@ -68,6 +76,17 @@ describe('grupo.service', () => {
     await findGrupoById(10);
     expect(prisma.grupo.findUnique).toHaveBeenCalledWith({
       where: { id: 10 },
+      include: grupoInclude,
+    });
+  });
+
+  it('atualiza os dados do grupo', async () => {
+    const group = makeGroup({ whatsapp: 'https://chat.whatsapp.com/abc' });
+    prisma.grupo.update.mockResolvedValue(group);
+    await updateGrupo(10, { ...grupoValido, whatsapp: 'https://chat.whatsapp.com/abc' });
+    expect(prisma.grupo.update).toHaveBeenCalledWith({
+      where: { id: 10 },
+      data: { ...grupoValido, whatsapp: 'https://chat.whatsapp.com/abc' },
       include: grupoInclude,
     });
   });
@@ -123,6 +142,48 @@ describe('grupo.service', () => {
     expect(prisma.membro.create).toHaveBeenCalledWith({
       data: { nome: 'Ana Souza', email: 'ana@conecta.dev', grupoId: 10 },
       select: membroSelect,
+    });
+  });
+
+  it('remove membro pelo e-mail do grupo', async () => {
+    prisma.membro.delete.mockResolvedValue(membroAna);
+    await deleteMembro(10, 'lucas@conecta.dev');
+    expect(prisma.membro.delete).toHaveBeenCalledWith({
+      where: { grupoId_email: { grupoId: 10, email: 'lucas@conecta.dev' } },
+    });
+  });
+
+  it('lista eventos por dataHora asc', async () => {
+    prisma.evento.findMany.mockResolvedValue([]);
+    await listEventos(10);
+    expect(prisma.evento.findMany).toHaveBeenCalledWith({
+      where: { grupoId: 10 },
+      select: eventoSelect,
+      orderBy: { dataHora: 'asc' },
+    });
+  });
+
+  it('escolhe o próximo encontro futuro', () => {
+    const passado = { dataHora: new Date('2020-01-01T10:00:00.000Z') };
+    const futuro = { dataHora: new Date('2030-01-01T10:00:00.000Z') };
+    expect(proximoEvento([passado, futuro], new Date('2026-08-23T12:00:00.000Z'))).toEqual(futuro);
+  });
+
+  it('substitui o encontro anterior ao criar um novo', async () => {
+    const data = {
+      titulo: 'Café literário',
+      dataHora: new Date('2026-09-06T10:30:00.000Z'),
+      local: 'Café das Flores',
+      descricao: 'Conversa sobre o livro do mês.',
+    };
+    prisma.$transaction.mockImplementation(async (fn: (tx: typeof prisma) => unknown) => fn(prisma));
+    prisma.evento.deleteMany.mockResolvedValue({ count: 1 });
+    prisma.evento.create.mockResolvedValue({ id: 2, ...data, createdAt: new Date() });
+    await createEvento(10, data);
+    expect(prisma.evento.deleteMany).toHaveBeenCalledWith({ where: { grupoId: 10 } });
+    expect(prisma.evento.create).toHaveBeenCalledWith({
+      data: { ...data, grupoId: 10 },
+      select: eventoSelect,
     });
   });
 });

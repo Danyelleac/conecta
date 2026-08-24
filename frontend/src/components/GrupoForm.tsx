@@ -9,6 +9,7 @@ const empty: GrupoInput = {
   cidade: '',
   frequencia: '',
   descricao: '',
+  whatsapp: '',
 };
 
 type GrupoFormProps = {
@@ -108,6 +109,16 @@ export function GrupoForm({ onCreate }: GrupoFormProps) {
             value={form.descricao}
             onChange={(e) => setForm({ ...form, descricao: e.target.value })}
             className={`${fieldClass} mt-1.5 resize-none`}
+          />
+        </label>
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+          Grupo do WhatsApp
+          <input
+            type="url"
+            placeholder="https://chat.whatsapp.com/..."
+            value={form.whatsapp}
+            onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+            className={`${fieldClass} mt-1.5`}
           />
         </label>
         <button
